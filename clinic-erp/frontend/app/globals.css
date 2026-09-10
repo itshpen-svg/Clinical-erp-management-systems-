@@ -1,0 +1,132 @@
+:root {
+  /* Color: warm paper background, deep teal primary, muted ochre accent -
+     grounded and institutional rather than a generic SaaS blue/purple. */
+  --color-bg: #F6F4EF;
+  --color-surface: #FFFFFF;
+  --color-border: #DDD8CC;
+  --color-text: #1E211F;
+  --color-text-muted: #5C6560;
+  --color-primary: #103F3A;
+  --color-primary-hover: #0B2E2A;
+  --color-accent: #B8863B;
+  --color-success: #3F7D5C;
+  --color-warning: #C08A2E;
+  --color-danger: #B24A3D;
+
+  --radius: 4px;
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+a { color: inherit; }
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.btn-primary {
+  background: var(--color-primary);
+  color: #FFFFFF;
+}
+.btn-primary:hover { background: var(--color-primary-hover); }
+
+.btn-outline {
+  background: transparent;
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+.btn-outline:hover { border-color: var(--color-primary); }
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+.field label {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+.field input, .field select, .field textarea {
+  padding: 9px 11px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.field input:focus, .field select:focus, .field textarea:focus {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  border-bottom: 1px solid var(--color-border);
+  padding: 10px 12px;
+}
+td {
+  border-bottom: 1px solid var(--color-border);
+  padding: 10px 12px;
+}
+tr:last-child td { border-bottom: none; }
+
+.status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.status-booked { background: var(--color-text-muted); }
+.status-checked_in, .status-partially_paid { background: var(--color-accent); }
+.status-completed, .status-paid { background: var(--color-success); }
+.status-cancelled, .status-no_show, .status-void { background: var(--color-danger); }
+.status-unpaid { background: var(--color-warning); }
+
+.error-text {
+  color: var(--color-danger);
+  font-size: 13px;
+  margin-top: -8px;
+  margin-bottom: 12px;
+}
