@@ -8,7 +8,9 @@ const NAV_ITEMS = [
   { href: '/dashboard', label: 'Overview', roles: null },
   { href: '/dashboard/patients', label: 'Patients', roles: ['admin', 'doctor', 'nurse', 'receptionist', 'accountant'] },
   { href: '/dashboard/appointments', label: 'Appointments', roles: ['admin', 'doctor', 'nurse', 'receptionist'] },
+  { href: '/dashboard/medical-records', label: 'Medical Records', roles: ['admin', 'doctor', 'nurse'] },
   { href: '/dashboard/billing', label: 'Billing', roles: ['admin', 'accountant', 'receptionist', 'doctor'] },
+  { href: '/dashboard/staff', label: 'Staff', roles: ['admin'] },
 ];
 
 export default function Sidebar() {
