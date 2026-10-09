@@ -43,15 +43,20 @@ async function getById(req, res, next) {
 // POST /api/appointments
 async function create(req, res, next) {
   try {
-    const { patientId, doctorId, apptDate, apptTime, reason } = req.body;
+    const { patientId, doctorId, apptDate, apptTime, reason, checkInNow } = req.body;
     if (!patientId || !doctorId || !apptDate || !apptTime) {
       return res.status(400).json({ error: 'patientId, doctorId, apptDate and apptTime are required.' });
     }
 
+    // Walk-ins (a returning patient with no prior booking) skip straight to
+    // "checked_in" so they show up in the OPD Queue immediately.
+    const status = checkInNow ? 'checked_in' : 'booked';
+    const checkedInAt = checkInNow ? new Date() : null;
+
     const result = await db.query(
-      `INSERT INTO appointments (patient_id, doctor_id, appt_date, appt_time, reason)
-       VALUES ($1,$2,$3,$4,$5) RETURNING *`,
-      [patientId, doctorId, apptDate, apptTime, reason]
+      `INSERT INTO appointments (patient_id, doctor_id, appt_date, appt_time, reason, status, checked_in_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+      [patientId, doctorId, apptDate, apptTime, reason, status, checkedInAt]
     );
 
     await logAction(req.user.id, 'create', 'appointments', result.rows[0].id);
@@ -70,14 +75,17 @@ async function update(req, res, next) {
       return res.status(400).json({ error: `status must be one of: ${validStatuses.join(', ')}` });
     }
 
+        const checkedInAt = status === 'checked_in' ? new Date() : null;
+
     const result = await db.query(
       `UPDATE appointments SET
         appt_date = COALESCE($1, appt_date),
         appt_time = COALESCE($2, appt_time),
         status = COALESCE($3, status),
-        reason = COALESCE($4, reason)
+        reason = COALESCE($4, reason),
+        checked_in_at = COALESCE($6, checked_in_at)
        WHERE id = $5 RETURNING *`,
-      [apptDate, apptTime, status, reason, req.params.id]
+      [apptDate, apptTime, status, reason, req.params.id, checkedInAt]
     );
 
     if (result.rows.length === 0) return res.status(404).json({ error: 'Appointment not found.' });

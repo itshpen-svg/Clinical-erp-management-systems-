@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '../../../lib/api';
+import { useAuth } from '../../../lib/AuthContext';
 
 const EMPTY_FORM = { fullName: '', email: '', password: '', role: 'doctor' };
 
@@ -14,6 +15,8 @@ const ROLE_LABEL = {
 };
 
 export default function StaffPage() {
+  const { user } = useAuth();
+
   const [staff, setStaff] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -52,6 +55,23 @@ export default function StaffPage() {
       setError(err.message);
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleRemove(member) {
+    const confirmed = window.confirm(
+      `Remove ${member.full_name}? They'll no longer be able to log in, but their past appointments and records stay intact.`
+    );
+    if (!confirmed) return;
+
+    setError('');
+    setSuccess('');
+    try {
+      const data = await api.put(`/users/${member.id}/deactivate`);
+      setSuccess(data.message);
+      loadStaff();
+    } catch (err) {
+      setError(err.message);
     }
   }
 
@@ -113,17 +133,27 @@ export default function StaffPage() {
       <div className="panel">
         <table>
           <thead>
-            <tr><th>Name</th><th>Role</th></tr>
+            <tr><th>Name</th><th>Role</th><th></th></tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan={2} style={{ color: 'var(--color-text-muted)' }}>Loading…</td></tr>}
+            {loading && <tr><td colSpan={3} style={{ color: 'var(--color-text-muted)' }}>Loading…</td></tr>}
             {!loading && staff.length === 0 && (
-              <tr><td colSpan={2} style={{ color: 'var(--color-text-muted)' }}>No staff found.</td></tr>
+              <tr><td colSpan={3} style={{ color: 'var(--color-text-muted)' }}>No staff found.</td></tr>
             )}
             {staff.map((s) => (
               <tr key={s.id}>
                 <td>{s.full_name}</td>
                 <td>{ROLE_LABEL[s.role] || s.role}</td>
+                <td>
+                  {s.id !== user?.id && (
+                    <button
+                      onClick={() => handleRemove(s)}
+                      style={{ background: 'none', border: 'none', color: 'var(--color-danger)', cursor: 'pointer', fontSize: 13 }}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

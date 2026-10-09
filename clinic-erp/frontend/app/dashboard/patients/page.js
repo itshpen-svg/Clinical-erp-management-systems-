@@ -2,10 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '../../../lib/api';
+import { useAuth } from '../../../lib/AuthContext';
 
 const EMPTY_FORM = { firstName: '', lastName: '', dob: '', gender: '', phone: '', email: '' };
 
 export default function PatientsPage() {
+  const { user } = useAuth();
+  const canDelete = user?.role === 'admin';
+
   const [patients, setPatients] = useState([]);
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
@@ -39,6 +43,21 @@ export default function PatientsPage() {
       await api.post('/patients', form);
       setForm(EMPTY_FORM);
       setShowForm(false);
+      loadPatients(search);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleDelete(patient) {
+    const confirmed = window.confirm(
+      `Delete ${patient.first_name} ${patient.last_name}? This also removes their appointments, records, and invoices. This cannot be undone.`
+    );
+    if (!confirmed) return;
+
+    setError('');
+    try {
+      await api.del(`/patients/${patient.id}`);
       loadPatients(search);
     } catch (err) {
       setError(err.message);
@@ -107,6 +126,8 @@ export default function PatientsPage() {
         <button type="submit" className="btn btn-outline">Search</button>
       </form>
 
+      {error && !showForm && <p className="error-text">{error}</p>}
+
       <div className="panel">
         <table>
           <thead>
@@ -116,14 +137,15 @@ export default function PatientsPage() {
               <th>DOB</th>
               <th>Phone</th>
               <th>Registered</th>
+              {canDelete && <th></th>}
             </tr>
           </thead>
           <tbody>
             {loading && (
-              <tr><td colSpan={5} style={{ color: 'var(--color-text-muted)' }}>Loading…</td></tr>
+              <tr><td colSpan={canDelete ? 6 : 5} style={{ color: 'var(--color-text-muted)' }}>Loading…</td></tr>
             )}
             {!loading && patients.length === 0 && (
-              <tr><td colSpan={5} style={{ color: 'var(--color-text-muted)' }}>No patients found.</td></tr>
+              <tr><td colSpan={canDelete ? 6 : 5} style={{ color: 'var(--color-text-muted)' }}>No patients found.</td></tr>
             )}
             {patients.map((p) => (
               <tr key={p.id}>
@@ -132,6 +154,16 @@ export default function PatientsPage() {
                 <td>{p.dob ? new Date(p.dob).toLocaleDateString() : '—'}</td>
                 <td>{p.phone || '—'}</td>
                 <td>{new Date(p.created_at).toLocaleDateString()}</td>
+                {canDelete && (
+                  <td>
+                    <button
+                      onClick={() => handleDelete(p)}
+                      style={{ background: 'none', border: 'none', color: 'var(--color-danger)', cursor: 'pointer', fontSize: 13 }}
+                    >
+                      Delete
+                    </button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

@@ -1,6 +1,6 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
-const { register, login, refresh, logout } = require('../controllers/authController');
+const { register, login, refresh, logout, changePassword } = require('../controllers/authController');
 const { requireAuth, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
@@ -18,5 +18,6 @@ router.post('/logout', logout);
 
 // Only an existing admin can create new staff accounts.
 router.post('/register', requireAuth, requireRole('admin'), register);
+router.put('/change-password', requireAuth, changePassword);
 
 module.exports = router;

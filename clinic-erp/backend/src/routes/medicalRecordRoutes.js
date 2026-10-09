@@ -7,5 +7,6 @@ router.use(requireAuth);
 
 router.get('/patient/:patientId', requireRole('admin', 'doctor', 'nurse'), ctrl.listForPatient);
 router.post('/', requireRole('admin', 'doctor'), ctrl.create);
+router.delete('/:id', requireRole('admin'), ctrl.remove);
 
 module.exports = router;

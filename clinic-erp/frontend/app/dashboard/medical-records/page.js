@@ -7,6 +7,7 @@ import { useAuth } from '../../../lib/AuthContext';
 export default function MedicalRecordsPage() {
   const { user } = useAuth();
   const canCreate = user?.role === 'admin' || user?.role === 'doctor';
+  const canDelete = user?.role === 'admin';
 
   const [search, setSearch] = useState('');
   const [patients, setPatients] = useState([]);
@@ -15,9 +16,14 @@ export default function MedicalRecordsPage() {
   const [loadingRecords, setLoadingRecords] = useState(false);
   const [error, setError] = useState('');
 
+  const [diseases, setDiseases] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ diagnosis: '', prescription: '', notes: '' });
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    api.get('/diseases').then((data) => setDiseases(data.diseases)).catch(() => {});
+  }, []);
 
   async function searchPatients(e) {
     e.preventDefault();
@@ -63,6 +69,21 @@ export default function MedicalRecordsPage() {
       setError(err.message);
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleDeleteRecord(record) {
+    const confirmed = window.confirm(
+      `Delete this record (${record.diagnosis}) from ${new Date(record.visit_date).toLocaleDateString()}? This cannot be undone.`
+    );
+    if (!confirmed) return;
+
+    setError('');
+    try {
+      await api.del(`/medical-records/${record.id}`);
+      loadRecords(selectedPatient);
+    } catch (err) {
+      setError(err.message);
     }
   }
 
@@ -135,10 +156,16 @@ export default function MedicalRecordsPage() {
                 <label>Diagnosis</label>
                 <input
                   required
+                  list="diseases-list"
                   value={form.diagnosis}
                   onChange={(e) => setForm({ ...form, diagnosis: e.target.value })}
-                  placeholder="e.g. Seasonal allergic rhinitis"
+                  placeholder="Start typing to search, or enter your own"
                 />
+                <datalist id="diseases-list">
+                  {diseases.map((d) => (
+                    <option key={d.id} value={d.name} />
+                  ))}
+                </datalist>
               </div>
               <div className="field">
                 <label>Prescription</label>
@@ -167,14 +194,17 @@ export default function MedicalRecordsPage() {
           <div className="panel">
             <table>
               <thead>
-                <tr><th>Date</th><th>Doctor</th><th>Diagnosis</th><th>Prescription</th><th>Notes</th></tr>
+                <tr>
+                  <th>Date</th><th>Doctor</th><th>Diagnosis</th><th>Prescription</th><th>Notes</th>
+                  {canDelete && <th></th>}
+                </tr>
               </thead>
               <tbody>
                 {loadingRecords && (
-                  <tr><td colSpan={5} style={{ color: 'var(--color-text-muted)' }}>Loading…</td></tr>
+                  <tr><td colSpan={canDelete ? 6 : 5} style={{ color: 'var(--color-text-muted)' }}>Loading…</td></tr>
                 )}
                 {!loadingRecords && records.length === 0 && (
-                  <tr><td colSpan={5} style={{ color: 'var(--color-text-muted)' }}>No records yet for this patient.</td></tr>
+                  <tr><td colSpan={canDelete ? 6 : 5} style={{ color: 'var(--color-text-muted)' }}>No records yet for this patient.</td></tr>
                 )}
                 {records.map((r) => (
                   <tr key={r.id}>
@@ -183,6 +213,16 @@ export default function MedicalRecordsPage() {
                     <td>{r.diagnosis}</td>
                     <td>{r.prescription || '—'}</td>
                     <td>{r.notes || '—'}</td>
+                    {canDelete && (
+                      <td>
+                        <button
+                          onClick={() => handleDeleteRecord(r)}
+                          style={{ background: 'none', border: 'none', color: 'var(--color-danger)', cursor: 'pointer', fontSize: 13 }}
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

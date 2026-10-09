@@ -41,4 +41,17 @@ async function create(req, res, next) {
   }
 }
 
-module.exports = { listForPatient, create };
+// DELETE /api/medical-records/:id  (admin only)
+async function remove(req, res, next) {
+  try {
+    const result = await db.query('DELETE FROM medical_records WHERE id = $1 RETURNING id', [req.params.id]);
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Record not found.' });
+
+    await logAction(req.user.id, 'delete', 'medical_records', req.params.id);
+    res.status(204).send();
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { listForPatient, create, remove };

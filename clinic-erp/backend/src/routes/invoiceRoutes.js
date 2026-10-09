@@ -12,5 +12,6 @@ router.get('/', canView, ctrl.list);
 router.get('/:id', canView, ctrl.getById);
 router.post('/', canEdit, ctrl.create);
 router.post('/:id/payments', canEdit, ctrl.addPayment);
+router.put('/:id/void', requireRole('admin'), ctrl.voidInvoice);
 
 module.exports = router;

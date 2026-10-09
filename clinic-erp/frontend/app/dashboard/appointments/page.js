@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '../../../lib/api';
+import { useAuth } from '../../../lib/AuthContext';
 
 const STATUS_LABEL = {
   booked: 'Booked',
@@ -13,12 +14,24 @@ const STATUS_LABEL = {
 
 const EMPTY_FORM = { patientId: '', doctorId: '', apptDate: '', apptTime: '', reason: '' };
 
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+function nowTimeStr() {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
 export default function AppointmentsPage() {
+  const { user } = useAuth();
+  const canDelete = user?.role === 'admin';
+
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const [showForm, setShowForm] = useState(false);
+  const [isWalkIn, setIsWalkIn] = useState(false);
   const [patients, setPatients] = useState([]);
   const [doctors, setDoctors] = useState([]);
   const [patientSearch, setPatientSearch] = useState('');
@@ -47,6 +60,7 @@ export default function AppointmentsPage() {
 
   async function searchPatients(e) {
     e.preventDefault();
+    setError('');
     try {
       const data = await api.get(`/patients${patientSearch ? `?search=${encodeURIComponent(patientSearch)}` : ''}`);
       setPatients(data.patients);
@@ -55,13 +69,28 @@ export default function AppointmentsPage() {
     }
   }
 
+  function toggleWalkIn(checked) {
+    setIsWalkIn(checked);
+    if (checked) {
+      setForm((f) => ({ ...f, apptDate: todayStr(), apptTime: nowTimeStr() }));
+    }
+  }
+
   async function handleBook(e) {
     e.preventDefault();
     setError('');
     setSaving(true);
     try {
-      await api.post('/appointments', form);
+      // Create the appointment first — normal appointments stay "booked".
+      const created = await api.post('/appointments', form);
+
+      // Walk-ins skip the waiting-room step and go straight into the OPD queue.
+      if (isWalkIn) {
+        await api.put(`/appointments/${created.appointment.id}`, { status: 'checked_in' });
+      }
+
       setForm(EMPTY_FORM);
+      setIsWalkIn(false);
       setShowForm(false);
       load();
     } catch (err) {
@@ -72,8 +101,24 @@ export default function AppointmentsPage() {
   }
 
   async function updateStatus(id, status) {
+    setError('');
     try {
       await api.put(`/appointments/${id}`, { status });
+      load();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleDelete(appt) {
+    const confirmed = window.confirm(
+      `Delete this appointment for ${appt.patient_first_name} ${appt.patient_last_name} on ${new Date(appt.appt_date).toLocaleDateString()}? This cannot be undone.`
+    );
+    if (!confirmed) return;
+
+    setError('');
+    try {
+      await api.del(`/appointments/${appt.id}`);
       load();
     } catch (err) {
       setError(err.message);
@@ -98,6 +143,7 @@ export default function AppointmentsPage() {
 
       {showForm && (
         <div className="panel" style={{ padding: 20, marginBottom: 24 }}>
+          {/* Patient search */}
           <div className="field">
             <label>Find patient</label>
             <form onSubmit={searchPatients} style={{ display: 'flex', gap: 8 }}>
@@ -123,7 +169,19 @@ export default function AppointmentsPage() {
             </div>
           )}
 
+          {/* Walk-in checkbox */}
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, fontSize: 14, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={isWalkIn}
+              onChange={(e) => toggleWalkIn(e.target.checked)}
+              style={{ width: 16, height: 16 }}
+            />
+            Walk-in — patient is here now, no advance booking needed. Sends them straight to the OPD queue.
+          </label>
+
           <form onSubmit={handleBook}>
+            {/* Doctor selection */}
             <div className="field">
               <label>Doctor</label>
               <select required value={form.doctorId} onChange={(e) => setForm({ ...form, doctorId: e.target.value })}>
@@ -134,24 +192,28 @@ export default function AppointmentsPage() {
               </select>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-              <div className="field">
-                <label>Date</label>
-                <input required type="date" value={form.apptDate} onChange={(e) => setForm({ ...form, apptDate: e.target.value })} />
+            {/* Date/time — hidden for walk-ins since they're auto-filled to "now" */}
+            {!isWalkIn && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                <div className="field">
+                  <label>Date</label>
+                  <input required type="date" value={form.apptDate} onChange={(e) => setForm({ ...form, apptDate: e.target.value })} />
+                </div>
+                <div className="field">
+                  <label>Time</label>
+                  <input required type="time" value={form.apptTime} onChange={(e) => setForm({ ...form, apptTime: e.target.value })} />
+                </div>
               </div>
-              <div className="field">
-                <label>Time</label>
-                <input required type="time" value={form.apptTime} onChange={(e) => setForm({ ...form, apptTime: e.target.value })} />
-              </div>
-            </div>
+            )}
 
+            {/* Reason */}
             <div className="field">
               <label>Reason for visit</label>
               <input value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} placeholder="e.g. Follow-up checkup" />
             </div>
 
             <button type="submit" className="btn btn-primary" disabled={saving || !form.patientId}>
-              {saving ? 'Booking…' : 'Book appointment'}
+              {saving ? (isWalkIn ? 'Checking in…' : 'Booking…') : (isWalkIn ? 'Check in now' : 'Book appointment')}
             </button>
             {!form.patientId && (
               <span style={{ marginLeft: 12, fontSize: 13, color: 'var(--color-text-muted)' }}>
@@ -162,6 +224,7 @@ export default function AppointmentsPage() {
         </div>
       )}
 
+      {/* Appointment list */}
       <div className="panel">
         <table>
           <thead>
@@ -173,12 +236,13 @@ export default function AppointmentsPage() {
               <th>Status</th>
               <th>Reason</th>
               <th></th>
+              {canDelete && <th></th>}
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan={7} style={{ color: 'var(--color-text-muted)' }}>Loading…</td></tr>}
+            {loading && <tr><td colSpan={canDelete ? 8 : 7} style={{ color: 'var(--color-text-muted)' }}>Loading…</td></tr>}
             {!loading && appointments.length === 0 && (
-              <tr><td colSpan={7} style={{ color: 'var(--color-text-muted)' }}>No appointments yet.</td></tr>
+              <tr><td colSpan={canDelete ? 8 : 7} style={{ color: 'var(--color-text-muted)' }}>No appointments yet.</td></tr>
             )}
             {appointments.map((a) => (
               <tr key={a.id}>
@@ -192,17 +256,30 @@ export default function AppointmentsPage() {
                 </td>
                 <td>{a.reason || '—'}</td>
                 <td>
+                  {/* Check-in button for normal (booked) appointments */}
                   {a.status === 'booked' && (
                     <button className="btn btn-outline" onClick={() => updateStatus(a.id, 'checked_in')}>
                       Check in
                     </button>
                   )}
+                  {/* Complete button */}
                   {a.status === 'checked_in' && (
                     <button className="btn btn-outline" onClick={() => updateStatus(a.id, 'completed')}>
                       Mark complete
                     </button>
                   )}
                 </td>
+                {/* Delete button, admin only */}
+                {canDelete && (
+                  <td>
+                    <button
+                      onClick={() => handleDelete(a)}
+                      style={{ background: 'none', border: 'none', color: 'var(--color-danger)', cursor: 'pointer', fontSize: 13 }}
+                    >
+                      Delete
+                    </button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
