@@ -12,6 +12,7 @@ const NAV_ITEMS = [
   { href: '/dashboard/medical-records', label: 'Medical Records', roles: ['admin', 'doctor', 'nurse'] },
   { href: '/dashboard/billing', label: 'Billing', roles: ['admin', 'accountant', 'receptionist', 'doctor'] },
   { href: '/dashboard/staff', label: 'Staff', roles: ['admin'] },
+  { href: '/dashboard/opd-queue', label: 'OPD Queue', roles: ['admin', 'doctor', 'nurse', 'receptionist'] },
 ];
 
 export default function Sidebar() {

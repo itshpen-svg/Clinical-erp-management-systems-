@@ -208,7 +208,6 @@ ${form.plan || '-'}
         <p style={{ color: 'var(--color-success)', marginBottom: 16 }}>{success}</p>
       )}
 
-      {/* ===================== FULL CONSULTATION FORM ===================== */}
       {activeAppt ? (
         <div className="panel" style={{ padding: 24, marginBottom: 24 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 20 }}>
@@ -239,7 +238,6 @@ ${form.plan || '-'}
           </div>
 
           <form onSubmit={handleCompleteVisit}>
-            {/* 1. HISTORY TAKING */}
             <h3 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 12px', borderBottom: '1px solid var(--color-border)', paddingBottom: 6 }}>
               1. History Taking
             </h3>
@@ -315,7 +313,6 @@ ${form.plan || '-'}
               />
             </div>
 
-            {/* 2. PHYSICAL EXAMINATION */}
             <h3 style={{ fontSize: 16, fontWeight: 600, margin: '24px 0 12px', borderBottom: '1px solid var(--color-border)', paddingBottom: 6 }}>
               2. Physical Examination
             </h3>
@@ -330,7 +327,6 @@ ${form.plan || '-'}
               />
             </div>
 
-            {/* 3. DIAGNOSIS */}
             <h3 style={{ fontSize: 16, fontWeight: 600, margin: '24px 0 12px', borderBottom: '1px solid var(--color-border)', paddingBottom: 6 }}>
               3. Diagnosis (select one or more)
             </h3>
@@ -398,7 +394,6 @@ ${form.plan || '-'}
               />
             </div>
 
-            {/* 4. TREATMENT / PLAN */}
             <h3 style={{ fontSize: 16, fontWeight: 600, margin: '24px 0 12px', borderBottom: '1px solid var(--color-border)', paddingBottom: 6 }}>
               4. Treatment / Plan
             </h3>
@@ -434,7 +429,6 @@ ${form.plan || '-'}
           </form>
         </div>
       ) : (
-        /* QUEUE TABLE */
         <div className="panel">
           <table>
             <thead>
@@ -456,7 +450,6 @@ ${form.plan || '-'}
                   </td>
                 </tr>
               )}
-
               {!loading && queue.length === 0 && (
                 <tr>
                   <td colSpan={7} style={{ color: 'var(--color-text-muted)' }}>
@@ -464,7 +457,6 @@ ${form.plan || '-'}
                   </td>
                 </tr>
               )}
-
               {queue.map((a, index) => (
                 <tr key={a.id}>
                   <td style={{ fontWeight: 600, color: 'var(--color-text-muted)' }}>
